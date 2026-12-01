@@ -6,8 +6,8 @@ import DashboardPage from './pages/DashboardPage'
 import InventoryPage from './pages/inventory/InventoryPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProductsPage from './pages/products/ProductsPage'
+import PurchaseOrdersPage from './pages/purchase-orders/PurchaseOrdersPage'
 import SalesPage from './pages/sales/SalesPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
   return (
@@ -19,7 +19,7 @@ export default function App() {
         <Route path="sales" element={<SalesPage />} />
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="ai-insights" element={<AiInsightsPage />} />
-        <Route path="purchase-orders" element={<PlaceholderPage title="Purchase Orders" subtitle="Drafts, approvals and order status" icon="receipt" />} />
+        <Route path="purchase-orders" element={<PurchaseOrdersPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
