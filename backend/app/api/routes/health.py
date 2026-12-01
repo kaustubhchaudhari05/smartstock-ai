@@ -1,5 +1,6 @@
 import logging
 
+import redis
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.redis import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -33,3 +35,18 @@ def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
             detail={"status": "error", "database": "unreachable"},
         )
     return {"status": "ok", "database": "connected"}
+
+
+@router.get("/redis")
+def health_redis() -> dict[str, str]:
+    """Redis (background task broker) connectivity check."""
+    try:
+        get_redis().ping()
+    except redis.RedisError:
+        # Log the error type only; connection errors can contain the URL.
+        logger.error("Redis health check failed", exc_info=False)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"status": "error", "redis": "unreachable"},
+        )
+    return {"status": "ok", "redis": "connected"}

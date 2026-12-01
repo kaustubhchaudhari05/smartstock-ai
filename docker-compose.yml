@@ -17,6 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:8.6.8-alpine
+    container_name: smartstock-redis
+    restart: unless-stopped
+    # Append-only file so queued tasks and locks survive a container restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: ./backend
     container_name: smartstock-api
@@ -25,11 +41,15 @@ services:
     environment:
       # Inside the Compose network the database is reached by service name on its internal port.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  redis_data:

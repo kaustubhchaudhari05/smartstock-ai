@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     app_name: str = "SmartStock AI"
     environment: str = "development"
     database_url: str
+    redis_url: str = "redis://localhost:6379/0"
 
     # LLM (any OpenAI-compatible chat completions API; defaults target Groq's free tier).
     # "openai_compatible" calls llm_base_url; "fake" is an offline stand-in (no network).
