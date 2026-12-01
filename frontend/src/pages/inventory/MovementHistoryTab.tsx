@@ -118,7 +118,7 @@ export default function MovementHistoryTab({ products, refreshKey }: MovementHis
             <tbody>
               {data.map((t) => (
                 <tr key={t.id}>
-                  <td className="small text-nowrap">{formatDateTime(t.created_at)}</td>
+                  <td className="small" style={{ minWidth: "6.5rem" }}>{formatDateTime(t.created_at)}</td>
                   <td>
                     <div className="fw-semibold">{t.product_name}</div>
                     <div className="small text-body-secondary">{t.product_sku}</div>

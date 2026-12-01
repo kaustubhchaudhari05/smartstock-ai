@@ -153,3 +153,9 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep absolutely positioned content (e.g. a .visually-hidden column label) inside a
+   scrolling table box; otherwise it escapes and widens the whole page on phones. */
+.table-responsive {
+  position: relative;
+}

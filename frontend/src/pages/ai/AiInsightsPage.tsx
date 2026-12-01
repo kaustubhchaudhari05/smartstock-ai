@@ -89,8 +89,8 @@ function RiskOverview({ refreshKey, onOpen, onGenerated }: {
               <tr>
                 <th scope="col">Product</th>
                 <th scope="col" className="text-end">Stock</th>
-                <th scope="col">Status</th>
-                <th scope="col">Latest AI recommendation</th>
+                <th scope="col" className="d-none d-sm-table-cell">Status</th>
+                <th scope="col" className="d-none d-md-table-cell">Latest AI recommendation</th>
                 <th scope="col"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -102,13 +102,15 @@ function RiskOverview({ refreshKey, onOpen, onGenerated }: {
                     <td>
                       <div className="fw-semibold">{i.name}</div>
                       <div className="small text-body-secondary">{i.sku}</div>
+                      {/* on phones the status column is hidden; show the badge here instead */}
+                      <div className="d-sm-none mt-1"><StatusBadge kind="inventory" value={i.inventory_status} /></div>
                     </td>
                     <td className="text-end text-nowrap">
                       <span className="fw-semibold">{formatNumber(i.current_stock)}</span>
                       <div className="small text-body-secondary">reorder at {formatNumber(i.reorder_point)}</div>
                     </td>
-                    <td><StatusBadge kind="inventory" value={i.inventory_status} /></td>
-                    <td>
+                    <td className="d-none d-sm-table-cell"><StatusBadge kind="inventory" value={i.inventory_status} /></td>
+                    <td className="d-none d-md-table-cell">
                       {rec ? (
                         <div className="d-flex flex-wrap align-items-center gap-1">
                           <StatusBadge kind="risk" value={rec.risk_level} prefix="Risk" />
@@ -144,7 +146,14 @@ function RiskOverview({ refreshKey, onOpen, onGenerated }: {
                           ) : (
                             <i className="bi bi-stars me-1" aria-hidden="true" />
                           )}
-                          {generatingFor === i.product_id ? 'Analysing…' : 'Get AI recommendation'}
+                          {generatingFor === i.product_id ? (
+                            'Analysing…'
+                          ) : (
+                            <>
+                              <span className="d-none d-sm-inline">Get AI recommendation</span>
+                              <span className="d-sm-none">Ask AI</span>
+                            </>
+                          )}
                         </button>
                       )}
                     </td>

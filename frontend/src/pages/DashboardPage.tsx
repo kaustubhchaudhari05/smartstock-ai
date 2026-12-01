@@ -49,6 +49,10 @@ function Stats() {
   const orders = useApi(loadOrderSummary)
   const s = inventory.data?.summary
   const o = orders.data
+  // A grey bar while loading; a dash once loading has failed (the error box above explains why).
+  const failed = <span className="text-body-secondary">—</span>
+  const inventoryPending = inventory.error ? failed : loadingValue
+  const ordersPending = orders.error ? failed : loadingValue
 
   return (
     <>
@@ -68,7 +72,7 @@ function Stats() {
             label="Total products"
             icon="box-seam"
             to="/products"
-            value={s ? formatNumber(s.total_products) : loadingValue}
+            value={s ? formatNumber(s.total_products) : inventoryPending}
             hint={s && `${formatNumber(s.total_units)} units in stock`}
           />
         </div>
@@ -78,7 +82,7 @@ function Stats() {
             icon="currency-rupee"
             color="success"
             to="/inventory"
-            value={s ? formatMoney(s.total_stock_value) : loadingValue}
+            value={s ? formatMoney(s.total_stock_value) : inventoryPending}
             hint={s && 'At unit cost'}
           />
         </div>
@@ -88,7 +92,7 @@ function Stats() {
             icon="exclamation-triangle"
             color="warning"
             to="/inventory"
-            value={s ? formatNumber(s.low_stock_count) : loadingValue}
+            value={s ? formatNumber(s.low_stock_count) : inventoryPending}
             hint={
               s &&
               `${formatNumber(s.reorder_needed_count)} need reorder · ${formatMoney(s.replenishment_cost)}`
@@ -101,7 +105,7 @@ function Stats() {
             icon="x-octagon"
             color="danger"
             to="/inventory"
-            value={s ? formatNumber(s.out_of_stock_count) : loadingValue}
+            value={s ? formatNumber(s.out_of_stock_count) : inventoryPending}
             hint={s && (s.out_of_stock_count > 0 ? 'Cannot be sold now' : 'Everything is available')}
           />
         </div>
@@ -111,7 +115,7 @@ function Stats() {
             icon="receipt"
             color="info"
             to="/purchase-orders"
-            value={o ? formatNumber(o.awaiting_decision_count) : loadingValue}
+            value={o ? formatNumber(o.awaiting_decision_count) : ordersPending}
             hint={o && `${formatMoney(o.awaiting_decision_amount)} awaiting approval`}
           />
         </div>

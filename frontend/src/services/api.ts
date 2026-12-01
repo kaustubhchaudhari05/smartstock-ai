@@ -36,6 +36,10 @@ async function errorMessage(response: Response): Promise<string> {
   } catch {
     // not JSON; fall through
   }
+  // No JSON message: the backend itself did not answer (e.g. the dev proxy's 502 when it is stopped).
+  if ([502, 503, 504].includes(response.status)) {
+    return `The SmartStock server is not responding (${response.status}). Check that the backend is running, then retry.`
+  }
   return `Request failed (${response.status})`
 }
 

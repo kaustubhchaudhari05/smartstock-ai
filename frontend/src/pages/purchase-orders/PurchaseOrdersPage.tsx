@@ -37,12 +37,12 @@ export default function PurchaseOrdersPage() {
       {s && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-12 col-sm-6 col-xl-4">
+            <div className="col-6 col-xl-4">
               <StatCard label="Awaiting your decision" icon="hourglass-split" color="warning"
                 value={formatNumber(s.awaiting_decision_count)}
                 hint={`${formatMoney(s.awaiting_decision_amount)} in drafts`} />
             </div>
-            <div className="col-12 col-sm-6 col-xl-4">
+            <div className="col-6 col-xl-4">
               <StatCard label="Approved" icon="check2-circle" color="success"
                 value={formatNumber(s.approved_count)} hint={formatMoney(s.approved_amount)} />
             </div>
@@ -88,7 +88,7 @@ export default function PurchaseOrdersPage() {
                   <th scope="col" className="text-end">Total</th>
                   <th scope="col">Status</th>
                   <th scope="col" className="d-none d-lg-table-cell">Created</th>
-                  <th scope="col"><span className="visually-hidden">Actions</span></th>
+                  <th scope="col" className="d-none d-sm-table-cell"><span className="visually-hidden">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -97,7 +97,7 @@ export default function PurchaseOrdersPage() {
                   return (
                     <tr key={o.id}>
                       <td>
-                        <button type="button" className="btn btn-link p-0 fw-semibold text-decoration-none"
+                        <button type="button" className="btn btn-link p-0 fw-semibold text-decoration-none text-nowrap"
                           onClick={() => setOpenId(o.id)}>
                           {o.po_number}
                         </button>
@@ -110,7 +110,8 @@ export default function PurchaseOrdersPage() {
                       <td className="text-end tabular-nums fw-semibold">{formatMoney(o.total_amount)}</td>
                       <td><StatusBadge kind="purchaseOrder" value={o.status} /></td>
                       <td className="d-none d-lg-table-cell small text-body-secondary">{formatDateTime(o.created_at)}</td>
-                      <td className="text-end">
+                      {/* on phones the order number opens the order, so this column is hidden */}
+                      <td className="text-end d-none d-sm-table-cell">
                         <button type="button" className={`btn btn-sm ${awaiting ? 'btn-primary' : 'btn-outline-secondary'}`}
                           onClick={() => setOpenId(o.id)}>
                           {awaiting ? 'Review' : 'Details'}
