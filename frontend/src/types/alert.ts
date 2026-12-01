@@ -1,4 +1,5 @@
 import type { IsoDateTime } from './common'
+import type { InventoryStatus } from './inventory'
 
 export type AlertType = 'LOW_STOCK' | 'OUT_OF_STOCK'
 export type AlertSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
@@ -27,4 +28,16 @@ export interface AlertListParams {
   product_id?: number
   skip?: number
   limit?: number
+}
+
+/** Response of GET /api/alerts/{id}: the alert plus the product's live stock. */
+export interface AlertDetail extends Alert {
+  product: {
+    current_stock: number
+    reorder_point: number
+    minimum_stock: number
+    reorder_quantity: number
+    inventory_status: InventoryStatus
+    is_active: boolean
+  }
 }
