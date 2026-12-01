@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from './layouts/AppLayout'
+import AiInsightsPage from './pages/ai/AiInsightsPage'
 import AlertsPage from './pages/alerts/AlertsPage'
 import DashboardPage from './pages/DashboardPage'
 import InventoryPage from './pages/inventory/InventoryPage'
@@ -17,7 +18,7 @@ export default function App() {
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="sales" element={<SalesPage />} />
         <Route path="alerts" element={<AlertsPage />} />
-        <Route path="ai-insights" element={<PlaceholderPage title="AI Insights" subtitle="AI replenishment recommendations" icon="stars" />} />
+        <Route path="ai-insights" element={<AiInsightsPage />} />
         <Route path="purchase-orders" element={<PlaceholderPage title="Purchase Orders" subtitle="Drafts, approvals and order status" icon="receipt" />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
