@@ -8,6 +8,7 @@ import logging
 import time
 from dataclasses import asdict
 
+from app.ai import auto_recommendation_service
 from app.core.database import SessionLocal
 from app.services import alert_service, stockout_risk_service
 from app.workers.celery_app import celery_app
@@ -32,6 +33,7 @@ def run_inventory_check() -> dict[str, int]:
         "updated=%(alerts_updated)s resolved=%(alerts_resolved)s in %(seconds).2fs",
         {**summary, "seconds": time.monotonic() - started},
     )
+    run_auto_recommendations.delay()  # serious alerts may need an AI recommendation
     return summary
 
 
@@ -46,5 +48,19 @@ def run_stockout_risk_check() -> dict[str, int]:
         "created=%(alerts_created)s updated=%(alerts_updated)s resolved=%(alerts_resolved)s "
         "in %(seconds).2fs",
         {**summary, "seconds": time.monotonic() - started},
+    )
+    run_auto_recommendations.delay()  # serious alerts may need an AI recommendation
+    return summary
+
+
+@celery_app.task(name="smartstock.run_auto_recommendations")
+def run_auto_recommendations() -> dict[str, int | str | None]:
+    """AI recommendations for CRITICAL / HIGH alerts without one (option A, daily cap)."""
+    with SessionLocal() as db:
+        summary = asdict(auto_recommendation_service.run_auto_recommendations(db))
+    logger.info(
+        "auto_recommendations eligible=%(eligible)s generated=%(generated)s failed=%(failed)s "
+        "skipped=%(skipped)s stopped=%(stopped)s",
+        summary,
     )
     return summary

@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     monitor_interval_minutes: int = Field(default=15, ge=1, le=1440)
     # Hourly stockout-risk watch from sales data (Celery beat). User decision: hourly.
     stockout_check_interval_minutes: int = Field(default=60, ge=1, le=1440)
+    # Automatic AI recommendations (user decision, option A): only CRITICAL / HIGH alerts
+    # without a recommendation, at most this many LLM calls per UTC day (Groq free tier).
+    ai_auto_enabled: bool = True
+    ai_auto_daily_limit: int = Field(default=20, ge=0, le=1000)
 
     # LLM (any OpenAI-compatible chat completions API; defaults target Groq's free tier).
     # "openai_compatible" calls llm_base_url; "fake" is an offline stand-in (no network).

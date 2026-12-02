@@ -69,6 +69,17 @@ def no_real_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(recommendation_service, "get_llm_client", refuse)
 
 
+@pytest.fixture(autouse=True)
+def queued_followups(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Tests must never send real Celery messages (the dev worker would run them).
+    Captures the follow-up tasks that monitoring tasks queue."""
+    from app.workers import inventory_tasks
+
+    sent: list[str] = []
+    monkeypatch.setattr(inventory_tasks.run_auto_recommendations, "delay", lambda *a, **k: sent.append("auto"))
+    return sent
+
+
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
