@@ -69,6 +69,36 @@ def no_real_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(recommendation_service, "get_llm_client", refuse)
 
 
+class FakeLockRedis:
+    """In-memory stand-in for the Redis calls used by app.workers.locks (SET NX EX, EVAL release)."""
+
+    def __init__(self):
+        self.values: dict[str, str] = {}
+        self.ttls: dict[str, int] = {}
+
+    def set(self, key, value, nx=False, ex=None):
+        if nx and key in self.values:
+            return None
+        self.values[key], self.ttls[key] = value, ex
+        return True
+
+    def eval(self, script, numkeys, key, token):
+        if self.values.get(key) == token:
+            del self.values[key]
+            return 1
+        return 0
+
+
+@pytest.fixture(autouse=True)
+def lock_redis(monkeypatch: pytest.MonkeyPatch) -> FakeLockRedis:
+    """Task locks use an in-memory Redis in tests (no Redis server needed)."""
+    from app.workers import locks
+
+    fake = FakeLockRedis()
+    monkeypatch.setattr(locks, "get_redis", lambda: fake)
+    return fake
+
+
 @pytest.fixture(autouse=True)
 def queued_followups(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Tests must never send real Celery messages (the dev worker would run them).
