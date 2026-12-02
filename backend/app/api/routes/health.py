@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.redis import get_redis
+from app.schemas.task_health import TasksHealth
+from app.services import task_health_service
 
 logger = logging.getLogger(__name__)
 
@@ -50,3 +52,17 @@ def health_redis() -> dict[str, str]:
             detail={"status": "error", "redis": "unreachable"},
         )
     return {"status": "ok", "redis": "connected"}
+
+
+@router.get("/tasks", response_model=TasksHealth)
+def health_tasks() -> TasksHealth:
+    """Background task health: last outcome of each task and whether a scheduled task is
+    overdue (no success for over two intervals, e.g. the worker or beat stopped)."""
+    try:
+        return task_health_service.get_tasks_health()
+    except redis.RedisError:
+        logger.error("Task health check failed: Redis unreachable", exc_info=False)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"status": "error", "redis": "unreachable"},
+        )

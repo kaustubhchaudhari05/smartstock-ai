@@ -70,11 +70,19 @@ def no_real_llm(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class FakeLockRedis:
-    """In-memory stand-in for the Redis calls used by app.workers.locks (SET NX EX, EVAL release)."""
+    """In-memory stand-in for the Redis calls used by app.workers.locks (SET NX EX, EVAL
+    release) and app.workers.task_status (HSET / HGETALL)."""
 
     def __init__(self):
         self.values: dict[str, str] = {}
         self.ttls: dict[str, int] = {}
+        self.hashes: dict[str, dict[str, str]] = {}
+
+    def hset(self, name, mapping):
+        self.hashes.setdefault(name, {}).update(mapping)
+
+    def hgetall(self, name):
+        return dict(self.hashes.get(name, {}))
 
     def set(self, key, value, nx=False, ex=None):
         if nx and key in self.values:
@@ -91,11 +99,12 @@ class FakeLockRedis:
 
 @pytest.fixture(autouse=True)
 def lock_redis(monkeypatch: pytest.MonkeyPatch) -> FakeLockRedis:
-    """Task locks use an in-memory Redis in tests (no Redis server needed)."""
-    from app.workers import locks
+    """Task locks and task status use an in-memory Redis in tests (no Redis server needed)."""
+    from app.workers import locks, task_status
 
     fake = FakeLockRedis()
     monkeypatch.setattr(locks, "get_redis", lambda: fake)
+    monkeypatch.setattr(task_status, "get_redis", lambda: fake)
     return fake
 
 
