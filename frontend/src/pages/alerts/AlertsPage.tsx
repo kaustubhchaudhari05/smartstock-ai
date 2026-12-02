@@ -20,7 +20,7 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'all', label: 'All' },
 ]
 const SEVERITIES: AlertSeverity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
-const TYPES: AlertType[] = ['OUT_OF_STOCK', 'LOW_STOCK']
+const TYPES: AlertType[] = ['OUT_OF_STOCK', 'LOW_STOCK', 'STOCKOUT_RISK']
 
 export default function AlertsPage() {
   const [view, setView] = useState<View>('unresolved')

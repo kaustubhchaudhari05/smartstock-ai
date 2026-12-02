@@ -15,6 +15,9 @@ if TYPE_CHECKING:
 class AlertType(str, enum.Enum):
     LOW_STOCK = "LOW_STOCK"
     OUT_OF_STOCK = "OUT_OF_STOCK"
+    # Predictive (hourly sales check): stock still above the reorder point, but it will run
+    # out before a new delivery could arrive (demand during the supplier lead time > stock).
+    STOCKOUT_RISK = "STOCKOUT_RISK"
 
 
 class AlertSeverity(str, enum.Enum):

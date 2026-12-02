@@ -50,4 +50,9 @@ celery_app.conf.beat_schedule = {
         # A check that could not start within one interval is superseded by the next one.
         "options": {"expires": settings.monitor_interval_minutes * 60.0},
     },
+    "stockout-risk-check": {
+        "task": "smartstock.run_stockout_risk_check",
+        "schedule": settings.stockout_check_interval_minutes * 60.0,
+        "options": {"expires": settings.stockout_check_interval_minutes * 60.0},
+    },
 }

@@ -1,7 +1,8 @@
 import type { IsoDateTime } from './common'
 import type { InventoryStatus } from './inventory'
 
-export type AlertType = 'LOW_STOCK' | 'OUT_OF_STOCK'
+/** STOCKOUT_RISK: predictive (hourly sales check), stock above the reorder point but it will not last until a delivery. */
+export type AlertType = 'LOW_STOCK' | 'OUT_OF_STOCK' | 'STOCKOUT_RISK'
 export type AlertSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED'
 

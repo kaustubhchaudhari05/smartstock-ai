@@ -8,7 +8,11 @@ For each product the desired state is derived from its current stock:
 
 check_product() moves a product's alerts to that state: it creates missing alerts,
 updates severity/message of existing ones, and resolves alerts whose condition no
-longer applies. Duplicate unresolved alerts are prevented by the database (partial
+longer applies.
+
+STOCKOUT_RISK alerts (predictive, raised hourly by stockout_risk_service from sales data)
+are not managed here, except that they are resolved as soon as their precondition ends:
+the product is no longer HEALTHY (a LOW/OUT alert takes over) or it was deactivated. Duplicate unresolved alerts are prevented by the database (partial
 unique index); a concurrent insert that loses the race is treated as "already exists".
 """
 
@@ -25,6 +29,8 @@ from app.services.exceptions import BusinessRuleError, ConflictError, NotFoundEr
 from app.services.reorder_service import InventoryStatus, classify_stock
 
 UNIQUE_UNRESOLVED_INDEX = "uq_inventory_alerts_product_id_alert_type_unresolved"
+# Alert types that follow directly from the stock level (managed by check_product).
+STOCK_ALERT_TYPES = {AlertType.LOW_STOCK.value, AlertType.OUT_OF_STOCK.value}
 
 
 @dataclass
@@ -88,6 +94,12 @@ def check_product(db: Session, product: Product) -> ProductCheck:
 
     keep: InventoryAlert | None = None
     for alert in existing:
+        if alert.alert_type not in STOCK_ALERT_TYPES:
+            # Predictive alert: only valid while the product is active and still healthy.
+            if not product.is_active or result.status != InventoryStatus.HEALTHY:
+                _resolve(alert, now)
+                result.resolved.append(alert)
+            continue
         if desired is not None and alert.alert_type == desired[0].value and keep is None:
             keep = alert
         else:

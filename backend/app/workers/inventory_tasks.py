@@ -9,7 +9,7 @@ import time
 from dataclasses import asdict
 
 from app.core.database import SessionLocal
-from app.services import alert_service
+from app.services import alert_service, stockout_risk_service
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,21 @@ def run_inventory_check() -> dict[str, int]:
     logger.info(
         "inventory_check products=%(products_checked)s created=%(alerts_created)s "
         "updated=%(alerts_updated)s resolved=%(alerts_resolved)s in %(seconds).2fs",
+        {**summary, "seconds": time.monotonic() - started},
+    )
+    return summary
+
+
+@celery_app.task(name="smartstock.run_stockout_risk_check")
+def run_stockout_risk_check() -> dict[str, int]:
+    """Hourly: raise / update / resolve STOCKOUT_RISK alerts from live sales analytics."""
+    started = time.monotonic()
+    with SessionLocal() as db:
+        summary = asdict(stockout_risk_service.run_stockout_risk_check(db))
+    logger.info(
+        "stockout_risk_check products=%(products_checked)s at_risk=%(at_risk)s "
+        "created=%(alerts_created)s updated=%(alerts_updated)s resolved=%(alerts_resolved)s "
+        "in %(seconds).2fs",
         {**summary, "seconds": time.monotonic() - started},
     )
     return summary
