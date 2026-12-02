@@ -5,6 +5,7 @@ Redis is both the broker (task queue) and the result store. Workers run in Docke
 so tasks can be sent from Windows tools and tests.
 
     celery -A app.workers.celery_app worker --loglevel=INFO
+    celery -A app.workers.celery_app beat --loglevel=INFO   (scheduler, one instance only)
 """
 
 from celery import Celery
@@ -40,3 +41,13 @@ celery_app.conf.update(
     task_time_limit=600,
     task_soft_time_limit=540,
 )
+
+# Periodic tasks, sent by the `beat` service (exactly one beat process must run).
+celery_app.conf.beat_schedule = {
+    "inventory-check": {
+        "task": "smartstock.run_inventory_check",
+        "schedule": settings.monitor_interval_minutes * 60.0,
+        # A check that could not start within one interval is superseded by the next one.
+        "options": {"expires": settings.monitor_interval_minutes * 60.0},
+    },
+}

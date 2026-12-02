@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str
     redis_url: str = "redis://localhost:6379/0"
+    # Scheduled inventory monitoring (Celery beat). User decision: every 15 minutes.
+    monitor_interval_minutes: int = Field(default=15, ge=1, le=1440)
 
     # LLM (any OpenAI-compatible chat completions API; defaults target Groq's free tier).
     # "openai_compatible" calls llm_base_url; "fake" is an offline stand-in (no network).

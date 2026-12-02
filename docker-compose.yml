@@ -73,6 +73,24 @@ services:
       redis:
         condition: service_healthy
 
+  beat:
+    # Celery scheduler: sends periodic tasks (see beat_schedule). Run exactly one instance.
+    build: ./backend
+    container_name: smartstock-beat
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+    # The schedule state file goes to /tmp: the image runs as a non-root user.
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    # The image's health check probes the api's HTTP port; beat serves no HTTP.
+    healthcheck:
+      disable: true
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
