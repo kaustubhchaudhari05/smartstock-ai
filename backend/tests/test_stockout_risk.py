@@ -5,8 +5,9 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 
-from app.models import InventoryAlert, Sale
-from app.services import alert_service
+from app.models import InventoryAlert, Product, Sale
+from app.repositories import alert_repository
+from app.services import alert_service, sales_analytics, stockout_risk_service
 from app.services.stockout_risk_service import run_stockout_risk_check
 from app.workers import inventory_tasks
 
@@ -125,3 +126,41 @@ def test_scheduled_hourly():
     entry = celery_app.conf.beat_schedule["stockout-risk-check"]
     assert (entry["task"], entry["schedule"], entry["options"]["expires"]) == (
         "smartstock.run_stockout_risk_check", 3600, 3600)
+
+
+def test_no_risk_for_inactive_product_or_missing_metrics(db, at_risk):
+    metrics = {m.product_id: m for m in sales_analytics.all_product_metrics(db)}[at_risk.id]
+    assert stockout_risk_service.desired_risk_alert(at_risk, metrics) is not None
+    assert stockout_risk_service.desired_risk_alert(at_risk, None) is None
+    at_risk.is_active = False
+    assert stockout_risk_service.desired_risk_alert(at_risk, metrics) is None
+
+
+def test_alert_created_concurrently_is_not_duplicated(db, at_risk, monkeypatch):
+    run_stockout_risk_check(db)
+    # another run created the alert after this run looked: the unique index rejects the copy
+    monkeypatch.setattr(alert_repository, "unresolved_for_product", lambda session, product_id: [])
+    summary = run_stockout_risk_check(db)
+    assert (summary.at_risk, summary.alerts_created) == (1, 0)
+    monkeypatch.undo()
+    assert len(alerts(db, at_risk, "STOCKOUT_RISK")) == 1
+
+
+def test_failed_run_saves_nothing(db, at_risk, supplier, monkeypatch):
+    second = Product(sku="RISK-2", name="Second", category="Test", current_stock=30, reorder_point=20,
+                     minimum_stock=10, reorder_quantity=50, unit_cost=Decimal("1.00"), supplier=supplier)
+    db.add(second)
+    db.commit()
+    add_sales(db, second, per_day=5)
+    real, calls = stockout_risk_service._sync, []
+
+    def fail_on_second(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("boom")
+        return real(*args)
+
+    monkeypatch.setattr(stockout_risk_service, "_sync", fail_on_second)
+    with pytest.raises(RuntimeError):
+        run_stockout_risk_check(db)
+    assert db.scalars(select(InventoryAlert).where(InventoryAlert.alert_type == "STOCKOUT_RISK")).all() == []

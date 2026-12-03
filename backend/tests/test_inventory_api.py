@@ -261,3 +261,15 @@ def test_concurrent_stock_out_is_serialised(engine):
             cleanup.execute(delete(InventoryTransaction).where(InventoryTransaction.product_id == pid))
             cleanup.execute(delete(Product).where(Product.id == pid))
             cleanup.commit()
+
+
+def test_transaction_history_date_window(client, product):
+    move(client, product.id, "STOCK_IN", 5)
+    txns = client.get("/api/inventory/transactions", params={"product_id": product.id}).json()
+    newest = txns[0]["created_at"]
+    # date_from is inclusive, date_to exclusive: [newest, newest) is empty
+    window = {"product_id": product.id, "date_from": newest}
+    assert client.get("/api/inventory/transactions", params={**window, "date_to": newest}).json() == []
+    later = client.get("/api/inventory/transactions", params={**window, "date_to": "2999-01-01T00:00:00Z"}).json()
+    assert [t["id"] for t in later] == [txns[0]["id"]]
+    assert client.get("/api/inventory/transactions", params={"date_to": "2000-01-01T00:00:00Z"}).json() == []

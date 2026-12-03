@@ -1,0 +1,10 @@
+# Coverage settings: python -m pytest --cov
+[run]
+source = app
+
+[report]
+show_missing = true
+skip_covered = true
+exclude_also =
+    def __repr__
+    if __name__ == .__main__.:

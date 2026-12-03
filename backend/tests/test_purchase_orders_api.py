@@ -234,3 +234,15 @@ def test_concurrent_drafts_from_one_recommendation(engine):
             cleanup.execute(delete(Product).where(Product.id == ids[1]))
             cleanup.execute(delete(Supplier).where(Supplier.id == ids[0]))
             cleanup.commit()
+
+
+def test_second_draft_for_one_recommendation_is_blocked_by_the_database(client, db, recommendation):
+    """Even if the status check is passed (e.g. a status reset), the unique link gives 409, not 500."""
+    rec = recommendation()
+    assert create(client, recommendation_id=rec.id).status_code == 201
+    rec.status = "PENDING_REVIEW"
+    db.commit()
+    res = create(client, recommendation_id=rec.id)
+    assert res.status_code == 409
+    assert res.json()["detail"] == "This recommendation already has a purchase order"
+    assert len(client.get("/api/purchase-orders").json()) == 1

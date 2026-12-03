@@ -11,6 +11,7 @@ from app.ai.client import FakeLLMClient, LLMInvalidResponseError, LLMRateLimitEr
 from app.core.config import get_settings
 from app.models import AIRecommendation, InventoryAlert, Product, Sale
 from app.services import alert_service
+from app.services.exceptions import BusinessRuleError
 from app.workers import inventory_tasks
 
 ANSWER = json.dumps({
@@ -190,3 +191,29 @@ def test_auto_task(db, products, monkeypatch):
     result = inventory_tasks.run_auto_recommendations.apply().get()
     assert result == {"eligible": 2, "generated": 2, "failed": 0, "skipped": 0, "stopped": None}
     assert db.scalar(select(func.count()).select_from(AIRecommendation)) == 2
+
+
+def test_one_new_recommendation_per_product_per_run(db, products):
+    # a second eligible HIGH alert for the out-of-stock product (inserted directly)
+    db.add(InventoryAlert(product_id=products["critical"].id, alert_type="STOCKOUT_RISK", severity="HIGH",
+                          message="test"))
+    db.commit()
+    fake = FakeLLMClient([ANSWER])
+    summary = run(db, fake)
+    assert (summary.eligible, summary.generated, summary.skipped) == (3, 2, 1)
+    assert len(fake.calls) == 2
+    assert sorted(r.product_id for r in recs(db)) == sorted([products["critical"].id, products["high"].id])
+
+
+def test_alert_resolved_meanwhile_is_skipped(db, products, monkeypatch):
+    real = auto.recommendation_service.generate_recommendation
+
+    def resolved_for_critical(session, product_id, **kwargs):
+        if product_id == products["critical"].id:
+            raise BusinessRuleError("Alert is already resolved")
+        return real(session, product_id, **kwargs)
+
+    monkeypatch.setattr(auto.recommendation_service, "generate_recommendation", resolved_for_critical)
+    summary = run(db, FakeLLMClient([ANSWER]))
+    assert (summary.generated, summary.skipped, summary.failed, summary.stopped) == (1, 1, 0, None)
+    assert [r.product_id for r in recs(db)] == [products["high"].id]

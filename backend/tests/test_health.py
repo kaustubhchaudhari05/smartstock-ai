@@ -1,6 +1,9 @@
 import redis
+from sqlalchemy.exc import OperationalError
 
 from app.api.routes import health
+from app.core.database import get_db
+from app.main import app
 
 
 class FakeRedis:
@@ -38,3 +41,15 @@ def test_health_redis_unreachable(client, monkeypatch, caplog):
     assert res.status_code == 503
     assert res.json() == {"detail": {"status": "error", "redis": "unreachable"}}
     assert "s3cret" not in caplog.text  # connection details are not logged
+
+
+def test_health_db_unreachable(client, caplog):
+    class BrokenSession:
+        def execute(self, *args, **kwargs):
+            raise OperationalError("SELECT 1", {}, Exception("connection to db:5432 failed, password=secret"))
+
+    app.dependency_overrides[get_db] = lambda: BrokenSession()
+    res = client.get("/api/health/db")
+    assert res.status_code == 503
+    assert res.json() == {"detail": {"status": "error", "database": "unreachable"}}
+    assert "secret" not in caplog.text

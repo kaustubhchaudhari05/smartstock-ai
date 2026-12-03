@@ -1,11 +1,14 @@
 import threading
+from contextlib import nullcontext
 import time
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import AIRecommendation, InventoryAlert, InventoryTransaction, Product
+from app import monitor
 from app.services import alert_service
 
 
@@ -215,3 +218,28 @@ def test_concurrent_checks_create_only_one_alert(engine):
             cleanup.execute(delete(InventoryTransaction).where(InventoryTransaction.product_id == pid))
             cleanup.execute(delete(Product).where(Product.id == pid))
             cleanup.commit()
+
+
+def test_failed_run_saves_nothing(db, monkeypatch):
+    """A monitoring run is one transaction: an error part-way leaves no half-written alerts."""
+    make_product(db, sku="L-1", stock=15)
+    make_product(db, sku="L-2", stock=5)
+    real, calls = alert_service.check_product, []
+
+    def fail_on_second(session, product):
+        calls.append(product.sku)
+        if len(calls) == 2:
+            raise RuntimeError("boom")
+        return real(session, product)
+
+    monkeypatch.setattr(alert_service, "check_product", fail_on_second)
+    with pytest.raises(RuntimeError):
+        alert_service.run_inventory_check(db)
+    assert db.scalars(select(InventoryAlert)).all() == []
+
+
+def test_monitor_command(db, monkeypatch, capsys):
+    make_product(db, sku="O-1", stock=0)
+    monkeypatch.setattr(monitor, "SessionLocal", lambda: nullcontext(db))
+    assert monitor.main() == 0
+    assert capsys.readouterr().out.strip() == "Checked 1 products: 1 alerts created, 0 updated, 0 resolved."

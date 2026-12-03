@@ -3,6 +3,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.models import InventoryTransaction, Product
+from app.repositories import product_repository
 
 
 def payload(**overrides):
@@ -208,3 +209,12 @@ def test_inventory_status_is_computed_on_read(client, product):
     assert listed[0]["inventory_status"] == "OUT_OF_STOCK"
     # read-only: cannot be sent
     assert client.put(f"/api/products/{product.id}", json={"inventory_status": "HEALTHY"}).status_code == 422
+
+
+def test_sku_race_is_a_conflict_not_a_server_error(client, product, monkeypatch):
+    """Two requests can both pass the SKU pre-check; the unique constraint then decides (409)."""
+    monkeypatch.setattr(product_repository, "get_by_sku", lambda db, sku: None)
+    res = client.post("/api/products", json=payload(sku="wm-001"))
+    assert res.status_code == 409
+    assert res.json() == {"detail": "SKU WM-001 already exists"}
+    assert client.get(f"/api/products/{product.id}").json()["name"] == "Wireless Mouse"  # untouched

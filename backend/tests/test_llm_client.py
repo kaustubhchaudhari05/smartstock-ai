@@ -162,3 +162,24 @@ def test_factory():
     assert isinstance(client, OpenAICompatibleClient)
     assert client.model_name == "openai/gpt-oss-20b"  # Groq default
     assert SECRET not in repr(settings(llm_api_key=SECRET))  # SecretStr hides it
+
+
+def test_response_without_choices_is_invalid():
+    body = completion("{}")
+    body["choices"] = []
+    with pytest.raises(LLMInvalidResponseError, match="no choices"):
+        call(make_client(lambda request: httpx.Response(200, json=body)))
+
+
+@pytest.mark.parametrize("header", [None, "soon"])
+def test_rate_limit_without_usable_retry_after(header):
+    headers = {"retry-after": header} if header else {}
+    handler = lambda request: httpx.Response(429, json={"error": {"message": "slow"}}, headers=headers)
+    with pytest.raises(LLMRateLimitError) as exc_info:
+        call(make_client(handler))
+    assert exc_info.value.retry_after_seconds is None
+
+
+def test_fake_client_needs_a_step():
+    with pytest.raises(ValueError):
+        FakeLLMClient([])
