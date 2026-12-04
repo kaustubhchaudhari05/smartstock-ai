@@ -1,0 +1,78 @@
+# Production-style run of the full stack (local deployment for demos).
+# Used on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm seed   # (re)load demo data
+#
+# Differences from the development stack:
+# - only the web app is published (WEB_PORT, default 8080); the api is reached through nginx
+#   at /api, and PostgreSQL, Redis and the api have no host ports;
+# - ENVIRONMENT=production, uvicorn with 2 worker processes behind the nginx proxy;
+# - container logs are rotated (10 MB x 3 files per container).
+# While this stack runs, host tools that use localhost:5433 / :6379 / :8000 (pytest, local
+# uvicorn, `python -m app.seed`) cannot connect; use the `seed` service and
+# `python scripts/e2e_check.py --base-url http://localhost:8080` instead.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    ports: !reset []
+    logging: *logging
+
+  redis:
+    ports: !reset []
+    logging: *logging
+
+  migrate:
+    environment:
+      ENVIRONMENT: production
+    logging: *logging
+
+  api:
+    ports: !reset []
+    environment:
+      ENVIRONMENT: production
+    # Two worker processes; trust X-Forwarded-* from the nginx container in front.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    logging: *logging
+
+  worker:
+    environment:
+      ENVIRONMENT: production
+    logging: *logging
+
+  beat:
+    environment:
+      ENVIRONMENT: production
+    logging: *logging
+
+  web:
+    logging: *logging
+
+  seed:
+    # Tool, not a long-running service: loads sample_data/ into the database, replacing all
+    # data, then raises the matching alerts. Only runs when asked (`run --rm seed`).
+    image: smartstock-backend
+    profiles: ["tools"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      # Deliberate: this local demo deployment is reset with sample data, which the seed
+      # script refuses when ENVIRONMENT=production.
+      ENVIRONMENT: demo-reset
+    volumes:
+      - ./sample_data:/sample_data:ro
+    command: ["python", "-m", "app.seed", "--reset", "--data-dir", "/sample_data"]
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    logging: *logging
