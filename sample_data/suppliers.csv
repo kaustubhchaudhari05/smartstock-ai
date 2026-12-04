@@ -1,5 +1,5 @@
 name,email,phone,address,lead_time_days,is_active
-TechSource Distributors,orders@techsource.example,+1-555-0101,"120 Circuit Ave, San Jose, CA",7,true
-OfficePro Wholesale,sales@officepro.example,+1-555-0102,"45 Commerce St, Columbus, OH",5,true
-PackRight Packaging,orders@packright.example,+1-555-0103,"9 Industrial Park Rd, Memphis, TN",10,true
-Precision Components Ltd,supply@precisioncomp.example,+1-555-0104,"300 Foundry Ln, Detroit, MI",14,true
+TechSource Distributors,orders@techsource.example,+91-80-5550-0101,"12 Residency Road, Bengaluru, Karnataka 560025",7,true
+OfficePro Wholesale,sales@officepro.example,+91-22-5550-0102,"45 Andheri-Kurla Road, Mumbai, Maharashtra 400059",5,true
+PackRight Packaging,orders@packright.example,+91-20-5550-0103,"9 MIDC Industrial Area, Pune, Maharashtra 411019",10,true
+Precision Components Ltd,supply@precisioncomp.example,+91-44-5550-0104,"300 Ambattur Industrial Estate, Chennai, Tamil Nadu 600058",14,true

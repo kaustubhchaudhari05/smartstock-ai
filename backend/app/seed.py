@@ -8,6 +8,8 @@ Sales dates are shifted so the most recent sale falls on yesterday, keeping the
 7/30-day analytics windows meaningful no matter when the seed is run.
 Each product with stock also gets an opening-balance STOCK_IN transaction so the
 inventory audit trail matches current_stock.
+Afterwards both monitoring checks run (stock alerts and stockout risk), so the
+dashboard shows the right alerts straight away without waiting for Celery beat.
 """
 
 import argparse
@@ -23,6 +25,8 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal
 from app.models import InventoryTransaction, Product, Sale, Supplier, TransactionType
+from app.services.alert_service import run_inventory_check
+from app.services.stockout_risk_service import run_stockout_risk_check
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "sample_data"
 
@@ -145,6 +149,11 @@ def main() -> int:
         counts = seed(db, args.data_dir)
 
     print("Seeded: " + ", ".join(f"{n} {name}" for name, n in counts.items()))
+
+    with SessionLocal() as db:
+        stock = run_inventory_check(db)
+        risk = run_stockout_risk_check(db)
+    print(f"Alerts: {stock.alerts_created} stock alerts, {risk.alerts_created} stockout-risk alerts.")
     return 0
 
 
