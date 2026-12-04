@@ -56,23 +56,8 @@ services:
     logging: *logging
 
   seed:
-    # Tool, not a long-running service: loads sample_data/ into the database, replacing all
-    # data, then raises the matching alerts. Only runs when asked (`run --rm seed`).
-    image: smartstock-backend
-    profiles: ["tools"]
-    env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      REDIS_URL: redis://redis:6379/0
       # Deliberate: this local demo deployment is reset with sample data, which the seed
       # script refuses when ENVIRONMENT=production.
       ENVIRONMENT: demo-reset
-    volumes:
-      - ./sample_data:/sample_data:ro
-    command: ["python", "-m", "app.seed", "--reset", "--data-dir", "/sample_data"]
-    healthcheck:
-      disable: true
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
     logging: *logging

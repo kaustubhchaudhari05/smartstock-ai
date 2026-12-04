@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# SmartStock AI — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite, styled with Bootstrap 5 (CSS only) and Bootstrap Icons. Project setup: [../docs/SETUP.md](../docs/SETUP.md); structure and conventions: [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#6-frontend).
 
-Currently, two official plugins are available:
+| Command | Does |
+|---|---|
+| `npm install` | Install dependencies |
+| `npm run dev` | Dev server on http://localhost:5173; `/api` is proxied to the backend on port 8000 |
+| `npm test` | Unit and component tests (Vitest, jsdom, Testing Library) |
+| `npm run test:watch` | Tests in watch mode |
+| `npm run lint` | Oxlint |
+| `npm run build` | Type-check (including tests) and build into `dist/` |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Conventions:
 
-## React Compiler
+- API calls live in `src/services/` (one module per resource); request and response types in `src/types/` mirror the API exactly.
+- Figures such as totals, statuses and risk levels come from the API. The frontend only formats them (`src/utils/format.ts`: ₹ with Indian digit grouping).
+- Every data section handles loading, empty and error states (`useApi`, `LoadingState`, `EmptyState`, `ErrorState`).
+- Tests sit next to the code as `*.test.ts(x)` and mock the service modules; they never call the backend.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+In Docker, `Dockerfile` builds the app and serves it with nginx (`nginx.conf`), which also forwards `/api` and `/docs` to the API container.
