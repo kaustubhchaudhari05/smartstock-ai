@@ -33,8 +33,26 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    # One-shot: brings the database schema up to date (alembic upgrade head), then exits.
+    # The api and worker start only after it succeeded.
+    build: ./backend
+    image: smartstock-backend
+    container_name: smartstock-migrate
+    restart: "no"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build: ./backend
+    image: smartstock-backend
     container_name: smartstock-api
     restart: unless-stopped
     env_file: .env
@@ -45,14 +63,28 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  web:
+    # The React app served by nginx; /api is forwarded to the api service.
+    build: ./frontend
+    container_name: smartstock-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
   worker:
     # Same image as the api; runs Celery tasks instead of the web server.
     build: ./backend
+    image: smartstock-backend
     container_name: smartstock-worker
     restart: unless-stopped
     env_file: .env
@@ -68,6 +100,8 @@ services:
       start_period: 20s
       retries: 3
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -76,6 +110,7 @@ services:
   beat:
     # Celery scheduler: sends periodic tasks (see beat_schedule). Run exactly one instance.
     build: ./backend
+    image: smartstock-backend
     container_name: smartstock-beat
     restart: unless-stopped
     env_file: .env
